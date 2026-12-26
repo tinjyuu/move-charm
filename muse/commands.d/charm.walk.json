@@ -1,0 +1,15 @@
+{
+  "description": "Request 1-3 gait cycles. Requires confirmation on the robot within ten seconds. Never retry automatically.",
+  "exec": [
+    "/usr/bin/python3",
+    "/opt/move-charm/bridge.py",
+    "walk"
+  ],
+  "timeout_ms": 3500,
+  "required": {
+    "cycles": {
+      "type": "integer",
+      "description": "Number of cycles, 1 through 3."
+    }
+  }
+}

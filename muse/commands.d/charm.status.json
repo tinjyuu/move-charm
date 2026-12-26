@@ -1,0 +1,9 @@
+{
+  "description": "Read robot state. live=0 means no live walking.",
+  "exec": [
+    "/usr/bin/python3",
+    "/opt/move-charm/bridge.py",
+    "status"
+  ],
+  "timeout_ms": 3500
+}

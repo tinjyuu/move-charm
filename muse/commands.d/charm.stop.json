@@ -1,0 +1,9 @@
+{
+  "description": "Cancel pending movement and lower the lifted foot.",
+  "exec": [
+    "/usr/bin/python3",
+    "/opt/move-charm/bridge.py",
+    "stop"
+  ],
+  "timeout_ms": 3500
+}
