@@ -15,6 +15,7 @@ struct FakeBus {
   bool readRegister(int,int reg,uint8_t* p,int,int) {
     if(!connected) return false;
     if(reg==0xa0) memcpy(p,&current,4);
+    else if(reg<8) *p=modes[reg];
     else *p=reg==0xff?0x25:1;
     return true;
   }

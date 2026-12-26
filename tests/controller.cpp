@@ -8,6 +8,8 @@ int main() {
   setup();
   assert(found && !saved.valid() && !bus.writes);
   enterStand(true); assert(!real && !bus.writes);
+  bus.modes[0]=3; setup(); assert(!bus.modes[0] && bus.writes==1);
+  bus.writes=0;
   assert(command("demo") && command("walk 2") && !command("walk 1"));
   clockMs=10001; control(); assert(!request && motor.state==Stand);
   assert(command("walk 1")); press(90,340); assert(motor.state==Walk);

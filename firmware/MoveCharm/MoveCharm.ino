@@ -35,9 +35,17 @@ bool releasePins() {
   for(int i=0;i<8;i++) if(!mode(i,0)) ok=false;
   return ok;
 }
+bool ensureInputs() {
+  for(int i=0;i<8;i++) {
+    uint8_t v;
+    if(!readReg(i,&v,1)) return false;
+    if(v && (!mode(i,0) || !readReg(i,&v,1) || v)) return false;
+  }
+  return true;
+}
 void disableDrive(const char* why) {
   if(real || single>=0) {
-    if(!releasePins()) why="CHECK POWER";
+    if(!releasePins() || !ensureInputs()) why="CHECK POWER";
   }
   single=-1; jog=-1; real=false; request=0;
   if(why) motor.fail(why);
@@ -94,7 +102,18 @@ void halt() {
   if(single>=0) disableDrive(nullptr);
   else motor.stop();
 }
+bool inspectUnit() {
+  uint8_t modes[8], version;
+  float reading;
+  if(!detectUnit() || !readReg(0xfe,&version,1) ||
+     !readReg(0xa0,&reading,4) || !isfinite(reading)) return false;
+  for(int i=0;i<8;i++) if(!readReg(i,modes+i,1)) return false;
+  Serial.printf("UNIT fw=%u current=%.1fmA modes=%u%u%u%u%u%u%u%u\n",
+    version,reading*1000,modes[0],modes[1],modes[2],modes[3],modes[4],modes[5],modes[6],modes[7]);
+  return true;
+}
 bool command(const char* s) {
+  if(!strcmp(s,"unit") && motor.state==Off && single<0) return inspectUnit();
   int a,b,c,d,e,f,g,h;
   char extra;
   if(!strcmp(s,"status")) return true;
@@ -118,7 +137,7 @@ bool command(const char* s) {
      b>=1100 && b<=1900 && saved.limitMA>0 && found) {
     jog=a; jogUs=b; expires=millis()+10000; return true;
   }
-  if(!strcmp(s,"scan")) { found=detectUnit(); return found; }
+  if(!strcmp(s,"scan")) { found=detectUnit(); if(found && !ensureInputs()) motor.fail("CHECK POWER"); return found && motor.state==Off; }
   if(!strcmp(s,"demo")) { enterStand(false); return true; }
   if(sscanf(s,"axis %d %d %d %d %d %d %d %d %c",&a,&b,&c,&d,&e,&f,&g,&h,&extra)==8 &&
      a>=0 && a<8) {
@@ -228,6 +247,7 @@ void setup() {
   M5.Display.setBrightness(100);
   M5.Ex_I2C.begin();
   found=detectUnit();
+  if(found && !ensureInputs()) motor.fail("CHECK POWER");
   store.begin("movecharm",false);
   if(store.getBytesLength("profile1")==sizeof saved)
     store.getBytes("profile1",&saved,sizeof saved);
